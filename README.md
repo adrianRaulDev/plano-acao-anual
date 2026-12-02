@@ -1,8 +1,8 @@
-# 📋 Sistema de Gestão de Plano de Ação Anual
+# Sistema de Gestão de Plano de Ação Anual
 
 Aplicação **Full-Stack** desenvolvida para planejamento, acompanhamento e governança de planos de ação anuais em equipe. O sistema substitui planilhas frágeis por uma plataforma web auditável com **calendário interativo**, **controle de anexos pré e pós-evento**, **ciclo de vida seguro de planos anuais**, **notificações automáticas de pendências**, **dashboard executivo** e **controle de acesso baseado em perfis (RBAC)**.
 
-## 🎯 Sobre o Projeto
+## Sobre o Projeto
 
 Gerenciar planos de ação anuais em planilhas costuma gerar perda de histórico, links quebrados de relatórios, risco de sobrescrita de dados e dificuldade de acompanhamento por período.
 
@@ -18,13 +18,13 @@ Este projeto resolve esses problemas oferecendo:
 
 * **Arquitetura pronta para produção**, com *hardening* de segurança, suíte de testes automatizados e separação de perfis (`dev` / `prod`).
 
-## ✨ Principais Funcionalidades
+## Principais Funcionalidades
 
-* **📊 Dashboard Executivo:** Cards com total de eventos cadastrados, já ocorridos, futuros e pendentes de relatório pós-evento, além de barra de progresso e listagem clicável por período.
+* **Dashboard Executivo:** Cards com total de eventos cadastrados, já ocorridos, futuros e pendentes de relatório pós-evento, além de barra de progresso e listagem clicável por período.
 
-* **📅 Calendário Interativo (`FullCalendar`):** Visões mensal, semanal e agenda em português (`pt-BR`), carregamento sob demanda do intervalo visível, criação rápida ao clicar em um dia e painel lateral (*drawer*) de detalhes.
+* **Calendário Interativo (`FullCalendar`):** Visões mensal, semanal e agenda em português (`pt-BR`), carregamento sob demanda do intervalo visível, criação rápida ao clicar em um dia e painel lateral (*drawer*) de detalhes.
 
-* **🗂️ Gestão e Ciclo de Vida de Planos Anuais:**
+* **Gestão e Ciclo de Vida de Planos Anuais:**
 
   * Criação e listagem de ciclos anuais com contagem agregada de eventos (sem N+1).
 
@@ -34,17 +34,17 @@ Este projeto resolve esses problemas oferecendo:
 
   * **Expurgo seguro (`ADMIN`):** ciclos já encerrados podem ser expurgados mediante confirmação forte (digitação exata do ano), removendo notificações associadas, registrando auditoria de expurgo e limpando os arquivos físicos no MinIO/S3 após o *commit*.
 
-* **📎 Gestão de Anexos (Pré e Pós-Evento):** Upload de documentos diretamente para MinIO/AWS S3 com validação de assinatura binária (*magic bytes*) e download seguro via **URLs pré-assinadas** com expiração curta.
+* **Gestão de Anexos (Pré e Pós-Evento):** Upload de documentos diretamente para MinIO/AWS S3 com validação de assinatura binária (*magic bytes*) e download seguro via **URLs pré-assinadas** com expiração curta.
 
-* **🕒 Histórico de Alterações (Auditoria):** Linha do tempo cronológica de criação, edição (campo a campo) e exclusão de eventos, mantida acessível mesmo após a remoção do evento.
+* **Histórico de Alterações (Auditoria):** Linha do tempo cronológica de criação, edição (campo a campo) e exclusão de eventos, mantida acessível mesmo após a remoção do evento.
 
-* **🔔 Motor de Notificações Automáticas:** Job agendado (`@Scheduled`) que verifica diariamente eventos próximos sem relatório `PRE_EVENTO` e eventos encerrados sem relatório `POS_EVENTO`, com gatilho manual para administradores e proteção contra duplicidade.
+* **Motor de Notificações Automáticas:** Job agendado (`@Scheduled`) que verifica diariamente eventos próximos sem relatório `PRE_EVENTO` e eventos encerrados sem relatório `POS_EVENTO`, com gatilho manual para administradores e proteção contra duplicidade.
 
-* **👥 Gestão de Usuários e RBAC:** Painel exclusivo para `ADMIN` com criação de contas, alteração de perfil (`ADMIN`, `GESTOR`, `MEMBRO`), ativação/desativação e redefinição de senha, com travas contra auto-bloqueio e remoção do último administrador.
+* **Gestão de Usuários e RBAC:** Painel exclusivo para `ADMIN` com criação de contas, alteração de perfil (`ADMIN`, `GESTOR`, `MEMBRO`), ativação/desativação e redefinição de senha, com travas contra auto-bloqueio e remoção do último administrador.
 
-* **📄 Exportação de Relatórios:** Filtros combinados por plano, período e status com exportação em **CSV** (protegido contra *CSV Injection*) e impressão/PDF.
+* **Exportação de Relatórios:** Filtros combinados por plano, período e status com exportação em **CSV** (protegido contra *CSV Injection*) e impressão/PDF.
 
-## 🏗️ Arquitetura e Stack Tecnológica
+## Arquitetura e Stack Tecnológica
 
 ```
 flowchart LR
@@ -79,7 +79,7 @@ flowchart LR
 | **Banco & Storage** | PostgreSQL 16, MinIO (compatível com AWS S3 / Cloudflare R2) | 
 | **Qualidade & Infra** | JUnit 5, Mockito, Spring MockMvc, Docker & Docker Compose, Maven | 
 
-## 🛡️ Diferenciais de Segurança e Engenharia
+## Diferenciais de Segurança e Engenharia
 
 O projeto passou por uma auditoria completa de segurança e *hardening* cobrindo os principais riscos da OWASP:
 
@@ -99,7 +99,7 @@ O projeto passou por uma auditoria completa de segurança e *hardening* cobrindo
 
 * **Perfis `dev` e `prod`:** Segredos removidos do `application.yml` base; em produção, variáveis de ambiente são obrigatórias e o Swagger UI é desabilitado automaticamente.
 
-## 📂 Estrutura do Repositório
+## Estrutura do Repositório
 
 ```
 .
@@ -145,7 +145,7 @@ O projeto passou por uma auditoria completa de segurança e *hardening* cobrindo
 
 ```
 
-## 🚀 Como Executar Localmente
+## Como Executar Localmente
 
 ### Pré-requisitos
 
@@ -199,7 +199,7 @@ npm start
 | **Documentação API (Swagger)** | `http://localhost:8080/swagger-ui/index.html` | Use o token JWT no botão **Authorize** | 
 | **Console MinIO (S3 Local)** | `http://localhost:9001` | `minioadmin` / `minioadmin_password` | 
 
-## 🧪 Testes Automatizados
+## Testes Automatizados
 
 O back-end conta com **32 testes automatizados** distribuídos em **7 classes** (JUnit 5, Mockito e Spring MockMvc), cobrindo RBAC, *Rate Limiting*, validação JWT, bloqueio de uploads maliciosos, ciclo de vida e expurgo de planos anuais, modo somente leitura, regras de usuários e cálculos de período — executáveis **sem necessidade de Docker**:
 
@@ -209,7 +209,7 @@ mvn test
 
 ```
 
-## 🔌 Principais Endpoints da API (`/api/v1`)
+## Principais Endpoints da API (`/api/v1`)
 
 | Módulo | Método | Endpoint | Acesso | 
 | ----- | ----- | ----- | ----- | 
@@ -225,7 +225,7 @@ mvn test
 | **Notificações** | `GET` / `PATCH` / `POST` | `/notificacoes` · `/notificacoes/verificar-pendencias` | Autenticado / `ADMIN` | 
 | **Usuários** | `GET` / `POST` / `PATCH` | `/usuarios` · `/usuarios/gerenciar` · `/usuarios/{id}/{perfil|status|senha}` | Autenticado / `ADMIN` | 
 
-## ⚙️ Configuração para Produção (`SPRING_PROFILES_ACTIVE=prod`)
+## Configuração para Produção (`SPRING_PROFILES_ACTIVE=prod`)
 
 Em ambiente produtivo, ative o profile `prod` e forneça obrigatoriamente as variáveis de ambiente abaixo:
 
@@ -237,7 +237,7 @@ Em ambiente produtivo, ative o profile `prod` e forneça obrigatoriamente as var
 | `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`, `STORAGE_REGION` | Credenciais e bucket do Object Storage | 
 | `CORS_ALLOWED_ORIGINS` | Domínio(s) permitido(s) do front-end (ex.: `https://planoacao.suaempresa.com`) | 
 
-## 📸 Capturas de Tela
+## Capturas de Tela
 
 > *Adicione os prints do sistema rodando na pasta `docs/images/` e atualize os caminhos abaixo:*
 
@@ -249,10 +249,6 @@ Em ambiente produtivo, ative o profile `prod` e forneça obrigatoriamente as var
 | ----- | ----- | 
 |  |  | 
 
-## 👤 Autor
+## Autor
 
-Desenvolvido por **Raul**
-
-## 📝 Licença
-
-Este projeto está sob a licença **MIT**. Consulte o arquivo `LICENSE` para mais detalhes.
+Desenvolvido por **Adrian Raul**
