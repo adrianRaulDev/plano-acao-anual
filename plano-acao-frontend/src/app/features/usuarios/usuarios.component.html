@@ -1,0 +1,231 @@
+<div class="page-header">
+  <div>
+    <h1>Gestão de Usuários</h1>
+    <p>Cadastre membros da equipe, atribua perfis de acesso, ative/desative contas e redefina senhas.</p>
+  </div>
+</div>
+
+@if (erro()) {
+  <div class="alert alert-error">{{ erro() }}</div>
+}
+@if (sucesso()) {
+  <div class="alert alert-success">{{ sucesso() }}</div>
+}
+
+<div class="kpi-grid">
+  <div class="card kpi-card">
+    <span class="kpi-label">Total de Contas</span>
+    <strong class="kpi-value">{{ usuarios().length }}</strong>
+  </div>
+  <div class="card kpi-card kpi-success">
+    <span class="kpi-label">Usuários Ativos</span>
+    <strong class="kpi-value">{{ totalAtivos() }}</strong>
+  </div>
+  <div class="card kpi-card kpi-muted">
+    <span class="kpi-label">Usuários Inativos</span>
+    <strong class="kpi-value">{{ totalInativos() }}</strong>
+  </div>
+  <div class="card kpi-card kpi-info">
+    <span class="kpi-label">Admins Ativos</span>
+    <strong class="kpi-value">{{ totalAdmins() }}</strong>
+  </div>
+</div>
+
+<div class="usuarios-grid">
+  <div class="card form-card">
+    <h2>Novo Usuário</h2>
+    <p class="card-sub">Crie contas diretamente como Administrador, Gestor ou Membro.</p>
+
+    <form [formGroup]="novoUsuarioForm" (ngSubmit)="criarUsuario()">
+      <div class="form-group">
+        <label for="u-nome">Nome completo</label>
+        <input id="u-nome" type="text" formControlName="nome" placeholder="Ex.: Maria Oliveira" />
+        @if (novoUsuarioForm.controls.nome.touched && novoUsuarioForm.controls.nome.invalid) {
+          <span class="field-error">Informe o nome do usuário.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="u-email">E-mail</label>
+        <input id="u-email" type="email" formControlName="email" placeholder="maria@equipe.com" />
+        @if (novoUsuarioForm.controls.email.touched && novoUsuarioForm.controls.email.invalid) {
+          <span class="field-error">Informe um e-mail válido.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="u-senha">Senha inicial (mín. 8 chars, letra + número)</label>
+        <input id="u-senha" type="password" formControlName="senha" placeholder="Ex.: Equipe2026" />
+        @if (novoUsuarioForm.controls.senha.touched && novoUsuarioForm.controls.senha.invalid) {
+          <span class="field-error">Use pelo menos 8 caracteres combinando letras e números.</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="u-perfil">Perfil de Acesso</label>
+        <select id="u-perfil" formControlName="perfil">
+          <option value="MEMBRO">Membro — cria e edita seus próprios eventos</option>
+          <option value="GESTOR">Gestor — gerencia planos, eventos e equipe</option>
+          <option value="ADMIN">Administrador — controle total do sistema</option>
+        </select>
+      </div>
+
+      <button type="submit" class="btn btn-primary submit-btn" [disabled]="salvandoNovo()">
+        {{ salvandoNovo() ? 'Cadastrando...' : '+ Cadastrar Usuário' }}
+      </button>
+    </form>
+  </div>
+
+  <div class="card list-card">
+    <div class="list-header">
+      <div>
+        <h2>Equipe Cadastrada</h2>
+        <p class="card-sub">{{ usuariosFiltrados().length }} de {{ usuarios().length }} conta(s) exibida(s)</p>
+      </div>
+
+      <div class="filters-row">
+        <input
+          type="search"
+          class="search-input"
+          placeholder="Buscar por nome ou e-mail..."
+          [ngModel]="busca()"
+          (ngModelChange)="busca.set($event)"
+        />
+        <select [ngModel]="filtroPerfil()" (ngModelChange)="filtroPerfil.set($event)">
+          <option value="">Todos perfis</option>
+          <option value="ADMIN">Administrador</option>
+          <option value="GESTOR">Gestor</option>
+          <option value="MEMBRO">Membro</option>
+        </select>
+        <select [ngModel]="filtroStatus()" (ngModelChange)="filtroStatus.set($event)">
+          <option value="TODOS">Todos status</option>
+          <option value="ATIVOS">Apenas ativos</option>
+          <option value="INATIVOS">Apenas inativos</option>
+        </select>
+      </div>
+    </div>
+
+    @if (carregando()) {
+      <div class="empty-state">Carregando usuários...</div>
+    } @else if (usuariosFiltrados().length === 0) {
+      <div class="empty-state">
+        <strong>Nenhum usuário encontrado</strong>
+        <span>Ajuste a busca ou os filtros acima.</span>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Usuário</th>
+              <th>Perfil</th>
+              <th>Status</th>
+              <th>Criado em</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (u of usuariosFiltrados(); track u.id) {
+              <tr [class.row-inactive]="!u.ativo">
+                <td>
+                  <div class="user-cell">
+                    <div class="mini-avatar" [class.inactive]="!u.ativo">
+                      {{ u.nome.charAt(0).toUpperCase() }}
+                    </div>
+                    <div class="user-details">
+                      <div class="user-name-line">
+                        <strong>{{ u.nome }}</strong>
+                        @if (ehProprioUsuario(u)) {
+                          <span class="self-tag">Você</span>
+                        }
+                      </div>
+                      <small>{{ u.email }}</small>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <select
+                    class="role-select"
+                    [ngModel]="u.perfil"
+                    [disabled]="ehProprioUsuario(u) || processandoId() === u.id"
+                    [title]="ehProprioUsuario(u) ? 'Você não pode alterar seu próprio perfil' : 'Alterar perfil de acesso'"
+                    (ngModelChange)="alterarPerfil(u, $event)"
+                  >
+                    @for (p of perfis; track p) {
+                      <option [value]="p">{{ perfilLabels[p] }}</option>
+                    }
+                  </select>
+                </td>
+                <td>
+                  <span class="badge" [ngClass]="u.ativo ? 'badge-ativo' : 'badge-encerrado'">
+                    {{ u.ativo ? 'Ativo' : 'Inativo' }}
+                  </span>
+                </td>
+                <td>{{ u.criadoEm | date: 'dd/MM/yyyy' }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm"
+                      [disabled]="processandoId() === u.id"
+                      (click)="abrirModalSenha(u)"
+                    >
+                      Senha
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      [ngClass]="u.ativo ? 'btn-ghost' : 'btn-primary'"
+                      [disabled]="ehProprioUsuario(u) || processandoId() === u.id"
+                      [title]="ehProprioUsuario(u) ? 'Você não pode desativar sua própria conta' : ''"
+                      (click)="alternarStatus(u)"
+                    >
+                      {{ u.ativo ? 'Desativar' : 'Reativar' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+@if (usuarioRedefinirSenha(); as alvo) {
+  <div class="modal-backdrop" (click)="fecharModalSenha()">
+    <div class="modal-box card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Redefinir Senha</h2>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="fecharModalSenha()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          Defina uma nova senha temporária para <strong>{{ alvo.nome }}</strong> ({{ alvo.email }}).
+        </p>
+
+        @if (erroSenha()) {
+          <div class="alert alert-error">{{ erroSenha() }}</div>
+        }
+
+        <form [formGroup]="senhaForm" (ngSubmit)="confirmarRedefinicaoSenha()">
+          <div class="form-group">
+            <label for="nova-senha">Nova Senha (mín. 8 chars, letra + número)</label>
+            <input id="nova-senha" type="password" formControlName="novaSenha" placeholder="Ex.: NovaSenha2026" />
+            @if (senhaForm.controls.novaSenha.touched && senhaForm.controls.novaSenha.invalid) {
+              <span class="field-error">A senha deve ter pelo menos 8 caracteres com letras e números.</span>
+            }
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" (click)="fecharModalSenha()">Cancelar</button>
+            <button type="submit" class="btn btn-primary" [disabled]="salvandoSenha()">
+              {{ salvandoSenha() ? 'Salvando...' : 'Salvar Nova Senha' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+}

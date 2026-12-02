@@ -1,0 +1,44 @@
+<div class="page-header">
+  <div>
+    <h1>Calendário Interativo da Equipe</h1>
+    <p>Clique em qualquer dia para agendar uma ação ou clique em um evento para anexar relatórios e ver o histórico.</p>
+  </div>
+  <button type="button" class="btn btn-primary" (click)="abrirNovoEvento()">+ Novo Evento</button>
+</div>
+
+<div class="legend-bar">
+  <span class="legend-item"><i [style.background]="statusColors.PLANEJADO"></i> Planejado</span>
+  <span class="legend-item"><i [style.background]="statusColors.EM_ANDAMENTO"></i> Em andamento</span>
+  <span class="legend-item"><i [style.background]="statusColors.CONCLUIDO"></i> Concluído</span>
+  <span class="legend-item"><i [style.background]="statusColors.CANCELADO"></i> Cancelado</span>
+  @if (carregando()) {
+    <span class="loading-pill">Atualizando calendário...</span>
+  }
+</div>
+
+@if (erro()) {
+  <div class="alert alert-error">{{ erro() }}</div>
+}
+
+<div class="card calendar-card">
+  <full-calendar [options]="calendarOptions" />
+</div>
+
+@if (eventoSelecionado(); as ev) {
+  <app-evento-detalhe-drawer
+    [evento]="ev"
+    (fechado)="eventoSelecionado.set(null)"
+    (editarSolicitado)="abrirEdicao($event)"
+    (excluido)="onEventoExcluido()"
+    (alterado)="recarregarIntervaloAtual()"
+  />
+}
+
+@if (modalAberto()) {
+  <app-evento-form-modal
+    [evento]="eventoParaEditar()"
+    [dataInicialPadrao]="dataClicada()"
+    (fechado)="modalAberto.set(false)"
+    (salvo)="onEventoSalvo($event)"
+  />
+}

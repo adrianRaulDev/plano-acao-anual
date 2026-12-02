@@ -1,0 +1,122 @@
+<div class="page-header">
+  <div>
+    <h1>Dashboard do Plano de Ação</h1>
+    <p>Visão geral de eventos cadastrados, realizados, futuros e pendências de relatório pós-evento.</p>
+  </div>
+  <div class="header-actions">
+    <a routerLink="/calendario" class="btn btn-secondary">Abrir Calendário</a>
+    <button type="button" class="btn btn-primary" (click)="abrirNovoEvento()">+ Novo Evento</button>
+  </div>
+</div>
+
+<div class="card filter-card">
+  <app-filtro-periodo [filtro]="filtro()" (filtroChange)="onFiltroChange($event)" />
+</div>
+
+@if (erro()) {
+  <div class="alert alert-error">{{ erro() }}</div>
+}
+
+<div class="kpi-grid">
+  <div class="card kpi-card">
+    <span class="kpi-label">Eventos Cadastrados</span>
+    <strong class="kpi-value">{{ resumo()?.totalCadastrados ?? 0 }}</strong>
+    <span class="kpi-sub">Total no período selecionado</span>
+  </div>
+
+  <div class="card kpi-card kpi-success">
+    <span class="kpi-label">Já Ocorreram</span>
+    <strong class="kpi-value">{{ resumo()?.jaOcorreram ?? 0 }}</strong>
+    <span class="kpi-sub">{{ taxaRealizacao() }}% do total planejado</span>
+  </div>
+
+  <div class="card kpi-card kpi-info">
+    <span class="kpi-label">Ainda Vão Acontecer</span>
+    <strong class="kpi-value">{{ resumo()?.vaoAcontecer ?? 0 }}</strong>
+    <span class="kpi-sub">Próximas execuções agendadas</span>
+  </div>
+
+  <div class="card kpi-card" [class.kpi-warning]="(resumo()?.pendentesPosRelatorio ?? 0) > 0">
+    <span class="kpi-label">Sem Relatório Pós-Evento</span>
+    <strong class="kpi-value">{{ resumo()?.pendentesPosRelatorio ?? 0 }}</strong>
+    <span class="kpi-sub">Eventos encerrados aguardando anexo</span>
+  </div>
+</div>
+
+<div class="card progress-card">
+  <div class="progress-top">
+    <strong>Andamento do Período</strong>
+    <span>{{ taxaRealizacao() }}% concluído em cronograma</span>
+  </div>
+  <div class="progress-track">
+    <div class="progress-fill" [style.width.%]="taxaRealizacao()"></div>
+  </div>
+</div>
+
+<div class="card table-card">
+  <div class="section-header">
+    <div>
+      <h2>Eventos do Período</h2>
+      <p>Clique em qualquer evento para abrir anexos pré/pós-evento e histórico de alterações.</p>
+    </div>
+    <a routerLink="/eventos" class="btn btn-secondary btn-sm">Ver tabela completa</a>
+  </div>
+
+  @if (carregando() && eventosPeriodo().length === 0) {
+    <div class="empty-state">Carregando eventos...</div>
+  } @else if (eventosPeriodo().length === 0) {
+    <div class="empty-state">
+      <strong>Nenhum evento encontrado para este período</strong>
+      <span>Cadastre um novo evento ou altere o recorte de ano/semestre/trimestre/bimestre.</span>
+    </div>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Evento</th>
+            <th>Início</th>
+            <th>Término</th>
+            <th>Responsável</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (ev of eventosPeriodo(); track ev.id) {
+            <tr class="clickable-row" (click)="eventoSelecionado.set(ev)">
+              <td>
+                <strong>{{ ev.titulo }}</strong>
+              </td>
+              <td>{{ ev.dataInicio | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ ev.dataFim | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ ev.responsavelNome }}</td>
+              <td>
+                <span class="badge" [ngClass]="'badge-' + ev.status.toLowerCase()">
+                  {{ statusLabels[ev.status] }}
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+@if (eventoSelecionado(); as ev) {
+  <app-evento-detalhe-drawer
+    [evento]="ev"
+    (fechado)="eventoSelecionado.set(null)"
+    (editarSolicitado)="abrirEdicao($event)"
+    (excluido)="onEventoExcluido()"
+    (alterado)="carregarDados()"
+  />
+}
+
+@if (modalAberto()) {
+  <app-evento-form-modal
+    [evento]="eventoParaEditar()"
+    (fechado)="modalAberto.set(false)"
+    (salvo)="onEventoSalvo($event)"
+  />
+}

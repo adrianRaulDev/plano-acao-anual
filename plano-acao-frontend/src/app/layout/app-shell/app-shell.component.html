@@ -1,0 +1,124 @@
+<div class="shell">
+  <aside class="sidebar no-print" [class.open]="menuAberto()">
+    <div class="brand">
+      <div class="brand-mark">PA</div>
+      <div>
+        <strong>Plano de Ação</strong>
+        <span>Gestão Anual</span>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <a routerLink="/dashboard" routerLinkActive="active" (click)="menuAberto.set(false)">
+        Dashboard
+      </a>
+      <a routerLink="/calendario" routerLinkActive="active" (click)="menuAberto.set(false)">
+        Calendário
+      </a>
+      <a routerLink="/eventos" routerLinkActive="active" (click)="menuAberto.set(false)">
+        Eventos &amp; Relatórios
+      </a>
+      <a routerLink="/planos" routerLinkActive="active" (click)="menuAberto.set(false)">
+        Planos Anuais
+      </a>
+      @if (authService.isAdmin()) {
+        <a routerLink="/usuarios" routerLinkActive="active" (click)="menuAberto.set(false)">
+          Usuários
+        </a>
+      }
+    </nav>
+
+    <div class="sidebar-footer">
+      @if (authService.usuario(); as u) {
+        <div class="user-card">
+          <div class="avatar">{{ u.nome.charAt(0).toUpperCase() }}</div>
+          <div class="user-meta">
+            <strong>{{ u.nome }}</strong>
+            <span>{{ perfilLabels[u.perfil] }}</span>
+          </div>
+        </div>
+      }
+      <button type="button" class="btn btn-secondary btn-sm logout-btn" (click)="sair()">
+        Sair
+      </button>
+    </div>
+  </aside>
+
+  @if (menuAberto()) {
+    <div class="sidebar-backdrop no-print" (click)="menuAberto.set(false)"></div>
+  }
+
+  <div class="main-area">
+    <header class="topbar no-print">
+      <button type="button" class="btn btn-ghost menu-toggle" (click)="menuAberto.set(!menuAberto())">
+        ☰ Menu
+      </button>
+
+      <div class="topbar-right">
+        <div class="notif-wrapper">
+          <button type="button" class="btn btn-secondary btn-sm notif-btn" (click)="alternarNotificacoes()">
+            Notificações
+            @if (naoLidasCount() > 0) {
+              <span class="notif-badge">{{ naoLidasCount() }}</span>
+            }
+          </button>
+
+          @if (painelNotificacoesAberto()) {
+            <div class="notif-dropdown card">
+              <div class="notif-header">
+                <strong>Notificações</strong>
+                <div class="notif-header-actions">
+                  @if (authService.isAdmin()) {
+                    <button
+                      type="button"
+                      class="link-btn"
+                      [disabled]="verificandoPendencias()"
+                      (click)="verificarPendenciasAgora()"
+                    >
+                      {{ verificandoPendencias() ? 'Verificando...' : 'Verificar agora' }}
+                    </button>
+                  }
+                  @if (naoLidasCount() > 0) {
+                    <button type="button" class="link-btn" (click)="marcarTodasLidas()">
+                      Ler todas
+                    </button>
+                  }
+                </div>
+              </div>
+
+              @if (carregandoNotificacoes()) {
+                <p class="notif-empty">Carregando...</p>
+              } @else if (notificacoes().length === 0) {
+                <p class="notif-empty">Nenhuma notificação no momento.</p>
+              } @else {
+                <div class="notif-list">
+                  @for (n of notificacoes(); track n.id) {
+                    <button
+                      type="button"
+                      class="notif-item"
+                      [class.unread]="!n.lida"
+                      (click)="marcarLida(n)"
+                    >
+                      <div class="notif-item-top">
+                        <span class="notif-type">{{ n.tipo }}</span>
+                        <span class="notif-date">{{ n.criadaEm | date: 'dd/MM HH:mm' }}</span>
+                      </div>
+                      <p>{{ n.mensagem }}</p>
+                      @if (n.eventoTitulo) {
+                        <small>Evento: {{ n.eventoTitulo }}</small>
+                      }
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

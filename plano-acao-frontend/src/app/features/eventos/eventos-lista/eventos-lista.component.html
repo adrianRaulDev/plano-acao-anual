@@ -1,0 +1,117 @@
+<div class="page-header">
+  <div>
+    <h1>Eventos &amp; Relatórios</h1>
+    <p>Filtre ações por ano, semestre, trimestre, bimestre ou status e exporte o consolidado.</p>
+  </div>
+  <div class="header-actions no-print">
+    <button type="button" class="btn btn-secondary" [disabled]="eventos().length === 0" (click)="exportarCsv()">
+      Exportar CSV
+    </button>
+    <button type="button" class="btn btn-secondary" [disabled]="eventos().length === 0" (click)="imprimirRelatorio()">
+      Imprimir / PDF
+    </button>
+    <button type="button" class="btn btn-primary" (click)="abrirNovoEvento()">+ Novo Evento</button>
+  </div>
+</div>
+
+<div class="card filters-panel no-print">
+  <app-filtro-periodo [filtro]="filtro()" (filtroChange)="onFiltroPeriodoChange($event)" />
+
+  <div class="extra-filters">
+    <div class="filtro-item">
+      <label for="f-plano">Plano Anual</label>
+      <select id="f-plano" [ngModel]="planoId()" (ngModelChange)="planoId.set($event); carregarEventos()">
+        <option value="">Todos os planos</option>
+        @for (p of planos(); track p.id) {
+          <option [value]="p.id">{{ p.ano }} — {{ p.titulo }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filtro-item">
+      <label for="f-status">Status</label>
+      <select id="f-status" [ngModel]="statusFiltro()" (ngModelChange)="statusFiltro.set($event); carregarEventos()">
+        <option value="">Todos</option>
+        <option value="PLANEJADO">Planejado</option>
+        <option value="EM_ANDAMENTO">Em andamento</option>
+        <option value="CONCLUIDO">Concluído</option>
+        <option value="CANCELADO">Cancelado</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+@if (erro()) {
+  <div class="alert alert-error">{{ erro() }}</div>
+}
+
+<div class="card table-card">
+  @if (carregando()) {
+    <div class="empty-state">Carregando eventos...</div>
+  } @else if (eventos().length === 0) {
+    <div class="empty-state">
+      <strong>Nenhum evento encontrado com os filtros aplicados</strong>
+      <span>Ajuste o período ou clique em "+ Novo Evento" para começar.</span>
+    </div>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Evento</th>
+            <th>Ano</th>
+            <th>Início</th>
+            <th>Término</th>
+            <th>Responsável</th>
+            <th>Status</th>
+            <th class="no-print">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (ev of eventos(); track ev.id) {
+            <tr>
+              <td>
+                <strong class="ev-title" (click)="eventoSelecionado.set(ev)">{{ ev.titulo }}</strong>
+                @if (ev.descricao) {
+                  <div class="ev-desc">{{ ev.descricao }}</div>
+                }
+              </td>
+              <td>{{ ev.planoAno }}</td>
+              <td>{{ ev.dataInicio | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ ev.dataFim | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ ev.responsavelNome }}</td>
+              <td>
+                <span class="badge" [ngClass]="'badge-' + ev.status.toLowerCase()">
+                  {{ statusLabels[ev.status] }}
+                </span>
+              </td>
+              <td class="no-print">
+                <button type="button" class="btn btn-secondary btn-sm" (click)="eventoSelecionado.set(ev)">
+                  Abrir
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+@if (eventoSelecionado(); as ev) {
+  <app-evento-detalhe-drawer
+    [evento]="ev"
+    (fechado)="eventoSelecionado.set(null)"
+    (editarSolicitado)="abrirEdicao($event)"
+    (excluido)="onEventoExcluido()"
+    (alterado)="carregarEventos()"
+  />
+}
+
+@if (modalAberto()) {
+  <app-evento-form-modal
+    [evento]="eventoParaEditar()"
+    (fechado)="modalAberto.set(false)"
+    (salvo)="onEventoSalvo($event)"
+  />
+}

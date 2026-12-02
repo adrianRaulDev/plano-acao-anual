@@ -1,0 +1,80 @@
+<div class="auth-page">
+  <div class="auth-card card">
+    <div class="auth-header">
+      <div class="logo-badge">PA</div>
+      <h1>Plano de Ação Anual</h1>
+      <p>Organize metas, calendário da equipe, relatórios pré/pós-evento e histórico auditável.</p>
+    </div>
+
+    <div class="auth-tabs">
+      <button type="button" [class.active]="modo() === 'login'" (click)="alternarModo('login')">
+        Entrar
+      </button>
+      <button type="button" [class.active]="modo() === 'register'" (click)="alternarModo('register')">
+        Criar Conta
+      </button>
+    </div>
+
+    @if (erro()) {
+      <div class="alert alert-error">{{ erro() }}</div>
+    }
+
+    @if (modo() === 'login') {
+      <form [formGroup]="loginForm" (ngSubmit)="entrar()">
+        <div class="form-group">
+          <label for="login-email">E-mail</label>
+          <input id="login-email" type="email" formControlName="email" placeholder="voce@equipe.com" />
+          @if (loginForm.controls.email.touched && loginForm.controls.email.invalid) {
+            <span class="field-error">Informe um e-mail válido.</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="login-senha">Senha</label>
+          <input id="login-senha" type="password" formControlName="senha" placeholder="••••••••" />
+          @if (loginForm.controls.senha.touched && loginForm.controls.senha.invalid) {
+            <span class="field-error">A senha é obrigatória.</span>
+          }
+        </div>
+
+        <button type="submit" class="btn btn-primary submit-btn" [disabled]="carregando()">
+          {{ carregando() ? 'Entrando...' : 'Entrar no Sistema' }}
+        </button>
+      </form>
+    } @else {
+      <form [formGroup]="registerForm" (ngSubmit)="cadastrar()">
+        <div class="form-group">
+          <label for="reg-nome">Nome completo</label>
+          <input id="reg-nome" type="text" formControlName="nome" placeholder="Seu nome" />
+          @if (registerForm.controls.nome.touched && registerForm.controls.nome.invalid) {
+            <span class="field-error">Informe seu nome.</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="reg-email">E-mail</label>
+          <input id="reg-email" type="email" formControlName="email" placeholder="voce@equipe.com" />
+          @if (registerForm.controls.email.touched && registerForm.controls.email.invalid) {
+            <span class="field-error">Informe um e-mail válido.</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="reg-senha">Senha (mín. 8 caracteres, com letra e número)</label>
+          <input id="reg-senha" type="password" formControlName="senha" placeholder="Ex.: Equipe2026" />
+          @if (registerForm.controls.senha.touched && registerForm.controls.senha.invalid) {
+            <span class="field-error">Use pelo menos 8 caracteres combinando letras e números.</span>
+          }
+        </div>
+
+        <p class="role-hint">
+          Novas contas são criadas com perfil <strong>Membro</strong>. Perfis de Gestor ou Administrador são atribuídos por um administrador.
+        </p>
+
+        <button type="submit" class="btn btn-primary submit-btn" [disabled]="carregando()">
+          {{ carregando() ? 'Cadastrando...' : 'Criar Conta' }}
+        </button>
+      </form>
+    }
+  </div>
+</div>

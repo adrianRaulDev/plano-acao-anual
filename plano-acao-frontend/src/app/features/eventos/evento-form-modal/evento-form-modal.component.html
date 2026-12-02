@@ -1,0 +1,98 @@
+<div class="modal-backdrop" (click)="fechado.emit()">
+  <div class="modal-box card" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>{{ evento ? 'Editar Evento' : 'Novo Evento' }}</h2>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="fechado.emit()">✕</button>
+    </div>
+
+    <div class="modal-body">
+      @if (erro()) {
+        <div class="alert alert-error">{{ erro() }}</div>
+      }
+
+      @if (!carregandoPlanos() && !possuiPlanoEditavel) {
+        <div class="alert alert-info">
+          Nenhum plano anual ativo/aberto disponível.
+          <a routerLink="/planos" (click)="fechado.emit()" style="text-decoration: underline; font-weight: 600;">
+            Crie ou reabra um plano anual
+          </a>
+          para vincular eventos.
+        </div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="salvar()">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="ev-plano">Plano Anual</label>
+            <select id="ev-plano" formControlName="planoId">
+              <option value="" disabled>Selecione o plano...</option>
+              @for (p of planos(); track p.id) {
+                <option [value]="p.id" [disabled]="p.status === 'ENCERRADO'">{{ p.ano }} — {{ p.titulo }}{{ p.status === 'ENCERRADO' ? ' (Encerrado)' : '' }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="ev-status">Status</label>
+            <select id="ev-status" formControlName="status">
+              <option value="PLANEJADO">Planejado</option>
+              <option value="EM_ANDAMENTO">Em andamento</option>
+              <option value="CONCLUIDO">Concluído</option>
+              <option value="CANCELADO">Cancelado</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="ev-titulo">Título da Ação / Evento</label>
+          <input id="ev-titulo" type="text" formControlName="titulo" placeholder="Ex.: Reunião de alinhamento trimestral" />
+          @if (form.controls.titulo.touched && form.controls.titulo.invalid) {
+            <span class="field-error">Informe o título do evento.</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="ev-descricao">Descrição / Objetivos</label>
+          <textarea id="ev-descricao" formControlName="descricao" placeholder="Detalhe escopo, metas e participantes..."></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="ev-inicio">Início</label>
+            <input id="ev-inicio" type="datetime-local" formControlName="dataInicio" />
+          </div>
+
+          <div class="form-group">
+            <label for="ev-fim">Término</label>
+            <input id="ev-fim" type="datetime-local" formControlName="dataFim" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="ev-resp">Responsável</label>
+          <select id="ev-resp" formControlName="responsavelId">
+            <option value="" disabled>
+              {{ carregandoUsuarios() ? 'Carregando equipe...' : 'Selecione o responsável...' }}
+            </option>
+            @if (responsavelAusenteDaLista && evento) {
+              <option [value]="evento.responsavelId">{{ evento.responsavelNome }} (atual)</option>
+            }
+            @for (u of usuarios(); track u.id) {
+              <option [value]="u.id">{{ u.nome }} ({{ perfilLabels[u.perfil] }})</option>
+            }
+          </select>
+          @if (form.controls.responsavelId.touched && form.controls.responsavelId.invalid) {
+            <span class="field-error">Selecione o responsável pelo evento.</span>
+          }
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="fechado.emit()">Cancelar</button>
+          <button type="submit" class="btn btn-primary" [disabled]="salvando() || !possuiPlanoEditavel">
+            {{ salvando() ? 'Salvando...' : (evento ? 'Salvar Alterações' : 'Criar Evento') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

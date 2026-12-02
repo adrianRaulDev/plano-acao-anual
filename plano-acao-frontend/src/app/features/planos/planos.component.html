@@ -1,0 +1,211 @@
+<div class="page-header">
+  <div>
+    <h1>Planos Anuais</h1>
+    <p>Gerencie o ciclo de vida dos planejamentos anuais: ativação, encerramento em modo somente leitura, exclusão de ciclos vazios e expurgo administrativo.</p>
+  </div>
+</div>
+
+@if (erro()) {
+  <div class="alert alert-error">{{ erro() }}</div>
+}
+@if (sucesso()) {
+  <div class="alert alert-success">{{ sucesso() }}</div>
+}
+
+<div class="planos-grid" [class.single-col]="!authService.isGestorOuAdmin()">
+  @if (authService.isGestorOuAdmin()) {
+    <div class="card form-card">
+      <h2>Novo Plano Anual</h2>
+      <form [formGroup]="form" (ngSubmit)="criar()">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="p-ano">Ano</label>
+            <input id="p-ano" type="number" formControlName="ano" />
+          </div>
+          <div class="form-group">
+            <label for="p-status">Status</label>
+            <select id="p-status" formControlName="status">
+              <option value="RASCUNHO">Rascunho</option>
+              <option value="ATIVO">Ativo</option>
+              <option value="ENCERRADO">Encerrado</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="p-titulo">Título</label>
+          <input id="p-titulo" type="text" formControlName="titulo" placeholder="Ex.: Planejamento Estratégico 2026" />
+          @if (form.controls.titulo.touched && form.controls.titulo.invalid) {
+            <span class="field-error">Informe o título do plano anual.</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="p-desc">Descrição</label>
+          <textarea id="p-desc" formControlName="descricao" placeholder="Diretrizes e metas gerais do ano..."></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary" [disabled]="salvando()">
+          {{ salvando() ? 'Criando...' : 'Criar Plano Anual' }}
+        </button>
+      </form>
+    </div>
+  }
+
+  <div class="card list-card">
+    <h2>Ciclos Cadastrados</h2>
+
+    @if (carregando()) {
+      <div class="empty-state">Carregando planos...</div>
+    } @else if (planos().length === 0) {
+      <div class="empty-state">
+        <strong>Nenhum plano anual cadastrado</strong>
+        <span>{{ authService.isGestorOuAdmin() ? 'Use o formulário ao lado para criar o primeiro ciclo anual.' : 'Aguarde um gestor ou administrador cadastrar o ciclo anual.' }}</span>
+      </div>
+    } @else {
+      <div class="planos-list">
+        @for (p of planos(); track p.id) {
+          <div class="plano-item" [class.plano-encerrado]="p.status === 'ENCERRADO'">
+            <div class="plano-top">
+              <div class="plano-year">{{ p.ano }}</div>
+              <div class="plano-info">
+                <div class="plano-title-row">
+                  <strong>{{ p.titulo }}</strong>
+                  <span class="badge" [ngClass]="'badge-' + p.status.toLowerCase()">
+                    {{ statusLabels[p.status] }}
+                  </span>
+                </div>
+                <p>{{ p.descricao || 'Sem descrição.' }}</p>
+                <div class="plano-meta">
+                  <span class="meta-pill">{{ p.totalEventos }} {{ p.totalEventos === 1 ? 'evento' : 'eventos' }}</span>
+                  <span>Criado em {{ p.criadoEm | date: 'dd/MM/yyyy' }}</span>
+                  @if (p.status === 'ENCERRADO') {
+                    <span class="readonly-tag">Somente leitura</span>
+                  }
+                </div>
+              </div>
+            </div>
+
+            @if (authService.isGestorOuAdmin()) {
+              <div class="plano-actions">
+                <div class="status-control">
+                  <label [for]="'st-' + p.id">Status:</label>
+                  <select
+                    [id]="'st-' + p.id"
+                    [ngModel]="p.status"
+                    [disabled]="processandoId() === p.id"
+                    (ngModelChange)="alterarStatus(p, $event)"
+                  >
+                    <option value="RASCUNHO">Rascunho</option>
+                    <option value="ATIVO">Ativo</option>
+                    <option value="ENCERRADO">Encerrado</option>
+                  </select>
+                </div>
+
+                <div class="action-buttons">
+                  @if (p.status !== 'ENCERRADO') {
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm"
+                      [disabled]="processandoId() === p.id"
+                      (click)="alterarStatus(p, 'ENCERRADO')"
+                    >
+                      Encerrar Ciclo
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm"
+                      [disabled]="processandoId() === p.id"
+                      (click)="alterarStatus(p, 'ATIVO')"
+                    >
+                      Reabrir Ciclo
+                    </button>
+                  }
+
+                  @if (p.totalEventos === 0) {
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-sm danger-text"
+                      [disabled]="processandoId() === p.id"
+                      (click)="excluirSeVazio(p)"
+                    >
+                      Excluir (vazio)
+                    </button>
+                  } @else {
+                    <span
+                      class="locked-hint"
+                      title="Ciclos com eventos não podem ser excluídos diretamente. Encerre o ciclo para arquivá-lo ou utilize o expurgo administrativo."
+                    >
+                      Possui eventos
+                    </span>
+                  }
+
+                  @if (authService.isAdmin() && p.status === 'ENCERRADO') {
+                    <button
+                      type="button"
+                      class="btn btn-danger btn-sm"
+                      [disabled]="processandoId() === p.id"
+                      (click)="abrirModalExpurgo(p)"
+                    >
+                      Expurgar Ciclo
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>
+
+@if (planoParaExpurgar(); as alvo) {
+  <div class="modal-backdrop" (click)="fecharModalExpurgo()">
+    <div class="modal-box card" (click)="$event.stopPropagation()">
+      <div class="modal-header danger-header">
+        <h2>Expurgar Ciclo {{ alvo.ano }}</h2>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="fecharModalExpurgo()">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="alert alert-error">
+          <strong>Ação irreversível (exclusiva de Administrador):</strong>
+          ao confirmar, serão removidos permanentemente o plano <strong>{{ alvo.ano }} — {{ alvo.titulo }}</strong>,
+          todos os seus <strong>{{ alvo.totalEventos }} evento(s)</strong>, as notificações vinculadas e
+          <strong>todos os arquivos de relatórios pré/pós-evento armazenados no MinIO/S3</strong>.
+        </div>
+
+        @if (erroExpurgo()) {
+          <div class="alert alert-error">{{ erroExpurgo() }}</div>
+        }
+
+        <div class="form-group">
+          <label for="expurgo-ano">
+            Digite <strong>{{ alvo.ano }}</strong> para confirmar o expurgo definitivo:
+          </label>
+          <input
+            id="expurgo-ano"
+            type="text"
+            [placeholder]="'Digite ' + alvo.ano"
+            [ngModel]="anoConfirmacaoInput()"
+            (ngModelChange)="anoConfirmacaoInput.set($event)"
+          />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="fecharModalExpurgo()">Cancelar</button>
+          <button
+            type="button"
+            class="btn btn-danger"
+            [disabled]="!confirmacaoAnoValida || expurgando()"
+            (click)="confirmarExpurgo()"
+          >
+            {{ expurgando() ? 'Expurgando...' : 'Expurgar Permanentemente' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

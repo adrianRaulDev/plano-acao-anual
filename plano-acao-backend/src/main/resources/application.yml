@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: plano-acao-backend
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+
+app:
+  jwt:
+    issuer: plano-acao-api
+    audience: plano-acao-web
+  storage:
+    presigned-url-minutes: 15
+  notificacoes:
+    # Execução diária às 07:00 (seg min hora dia mes diaSemana)
+    cron: "${NOTIFICACOES_CRON:0 0 7 * * *}"
+    dias-antecedencia-pre-evento: 3
+  rate-limit:
+    auth-requests-per-minute: 15
+  bootstrap:
+    admin:
+      enabled: false

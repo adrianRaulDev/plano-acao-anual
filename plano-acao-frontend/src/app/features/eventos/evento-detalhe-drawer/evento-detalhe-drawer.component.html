@@ -1,0 +1,200 @@
+<div class="drawer-backdrop" (click)="fechado.emit()">
+  <aside class="drawer card" (click)="$event.stopPropagation()">
+    <div class="drawer-header">
+      <div>
+        <span class="badge" [ngClass]="'badge-' + evento.status.toLowerCase()">
+          {{ statusLabels[evento.status] }}
+        </span>
+        <h2>{{ evento.titulo }}</h2>
+        <small>Plano {{ evento.planoAno }}</small>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="fechado.emit()">✕</button>
+    </div>
+
+    <div class="drawer-tabs">
+      <button type="button" [class.active]="aba() === 'detalhes'" (click)="selecionarAba('detalhes')">
+        Detalhes
+      </button>
+      <button type="button" [class.active]="aba() === 'anexos'" (click)="selecionarAba('anexos')">
+        Anexos ({{ anexos().length }})
+      </button>
+      <button type="button" [class.active]="aba() === 'historico'" (click)="selecionarAba('historico')">
+        Histórico ({{ historico().length }})
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      @if (planoEncerrado) {
+        <div class="alert alert-info">
+          Ciclo {{ evento.planoAno }} encerrado (somente leitura). Reabra o plano anual em <strong>Planos Anuais</strong> para editar ou gerenciar anexos.
+        </div>
+      }
+      @if (erro()) {
+        <div class="alert alert-error">{{ erro() }}</div>
+      }
+      @if (sucesso()) {
+        <div class="alert alert-success">{{ sucesso() }}</div>
+      }
+
+      @if (aba() === 'detalhes') {
+        <div class="detail-grid">
+          <div>
+            <span class="detail-label">Início</span>
+            <strong>{{ evento.dataInicio | date: 'dd/MM/yyyy HH:mm' }}</strong>
+          </div>
+          <div>
+            <span class="detail-label">Término</span>
+            <strong>{{ evento.dataFim | date: 'dd/MM/yyyy HH:mm' }}</strong>
+          </div>
+          <div>
+            <span class="detail-label">Responsável</span>
+            <strong>{{ evento.responsavelNome }}</strong>
+          </div>
+          <div>
+            <span class="detail-label">Criado por</span>
+            <strong>{{ evento.criadoPorNome }}</strong>
+          </div>
+        </div>
+
+        <div class="detail-desc">
+          <span class="detail-label">Descrição</span>
+          <p>{{ evento.descricao || 'Sem descrição cadastrada.' }}</p>
+        </div>
+
+        <div class="detail-meta">
+          <span>Criado em {{ evento.criadoEm | date: 'dd/MM/yyyy HH:mm' }}</span>
+          <span>Atualizado em {{ evento.atualizadoEm | date: 'dd/MM/yyyy HH:mm' }}</span>
+        </div>
+
+        <div class="drawer-actions">
+          @if (podeEditarOuAnexar) {
+            <button type="button" class="btn btn-primary" (click)="editarSolicitado.emit(evento)">
+              Editar Evento
+            </button>
+          }
+          @if (podeExcluirEvento) {
+            <button type="button" class="btn btn-danger" [disabled]="excluindo()" (click)="excluirEvento()">
+              {{ excluindo() ? 'Excluindo...' : 'Excluir' }}
+            </button>
+          }
+        </div>
+      }
+
+      @if (aba() === 'anexos') {
+        <section class="anexo-section">
+          <div class="anexo-section-header">
+            <div>
+              <h3>Relatórios Pré-Evento</h3>
+              <p>Planejamento, pauta ou documentos prévios.</p>
+            </div>
+            @if (podeEditarOuAnexar) {
+              <label class="btn btn-secondary btn-sm upload-label">
+                {{ enviandoEtapa() === 'PRE_EVENTO' ? 'Enviando...' : '+ Anexar Pré' }}
+                <input
+                  type="file"
+                  hidden
+                  [accept]="extensoesAceitas"
+                  [disabled]="enviandoEtapa() !== null"
+                  (change)="onArquivoSelecionado($event, 'PRE_EVENTO')"
+                />
+              </label>
+            }
+          </div>
+
+          @if (anexosPre().length === 0) {
+            <p class="muted-empty">Nenhum relatório pré-evento anexado.</p>
+          } @else {
+            <div class="anexo-list">
+              @for (a of anexosPre(); track a.id) {
+                <div class="anexo-item">
+                  <div class="anexo-info">
+                    <strong>{{ a.nomeOriginal }}</strong>
+                    <small>{{ formatarTamanho(a.tamanhoBytes) }} • {{ a.enviadoPorNome }} • {{ a.enviadoEm | date: 'dd/MM/yy HH:mm' }}</small>
+                  </div>
+                  <div class="anexo-btns">
+                    <button type="button" class="btn btn-secondary btn-sm" (click)="baixarAnexo(a)">Baixar</button>
+                    @if (podeRemoverAnexo(a)) {
+                      <button type="button" class="btn btn-ghost btn-sm" (click)="removerAnexo(a)">Remover</button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </section>
+
+        <section class="anexo-section">
+          <div class="anexo-section-header">
+            <div>
+              <h3>Relatórios Pós-Evento</h3>
+              <p>Ata, evidências, resultados e prestação de contas.</p>
+            </div>
+            @if (podeEditarOuAnexar) {
+              <label class="btn btn-primary btn-sm upload-label">
+                {{ enviandoEtapa() === 'POS_EVENTO' ? 'Enviando...' : '+ Anexar Pós' }}
+                <input
+                  type="file"
+                  hidden
+                  [accept]="extensoesAceitas"
+                  [disabled]="enviandoEtapa() !== null"
+                  (change)="onArquivoSelecionado($event, 'POS_EVENTO')"
+                />
+              </label>
+            }
+          </div>
+
+          @if (anexosPos().length === 0) {
+            <p class="muted-empty">Nenhum relatório pós-evento anexado.</p>
+          } @else {
+            <div class="anexo-list">
+              @for (a of anexosPos(); track a.id) {
+                <div class="anexo-item">
+                  <div class="anexo-info">
+                    <strong>{{ a.nomeOriginal }}</strong>
+                    <small>{{ formatarTamanho(a.tamanhoBytes) }} • {{ a.enviadoPorNome }} • {{ a.enviadoEm | date: 'dd/MM/yy HH:mm' }}</small>
+                  </div>
+                  <div class="anexo-btns">
+                    <button type="button" class="btn btn-secondary btn-sm" (click)="baixarAnexo(a)">Baixar</button>
+                    @if (podeRemoverAnexo(a)) {
+                      <button type="button" class="btn btn-ghost btn-sm" (click)="removerAnexo(a)">Remover</button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </section>
+      }
+
+      @if (aba() === 'historico') {
+        @if (carregandoHistorico()) {
+          <p class="muted-empty">Carregando histórico...</p>
+        } @else if (historico().length === 0) {
+          <p class="muted-empty">Nenhuma alteração registrada ainda.</p>
+        } @else {
+          <div class="timeline">
+            @for (h of historico(); track h.id) {
+              <div class="timeline-item">
+                <div class="timeline-dot"></div>
+                <div class="timeline-content">
+                  <div class="timeline-top">
+                    <strong>{{ h.campo }}</strong>
+                    <span>{{ h.alteradoEm | date: 'dd/MM/yyyy HH:mm' }}</span>
+                  </div>
+                  <small>por {{ h.usuarioNome }}</small>
+                  <div class="timeline-diff">
+                    @if (h.valorAnterior) {
+                      <span class="diff-old">{{ h.valorAnterior }}</span>
+                      <span class="diff-arrow">→</span>
+                    }
+                    <span class="diff-new">{{ h.valorNovo || '—' }}</span>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      }
+    </div>
+  </aside>
+</div>
