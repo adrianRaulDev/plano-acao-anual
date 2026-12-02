@@ -46,28 +46,27 @@ Este projeto resolve esses problemas oferecendo:
 
 ## Arquitetura e Stack Tecnológica
 
-```
+```mermaid
 flowchart LR
     subgraph Client["Front-end (Angular 19)"]
-        UI["Standalone Components + Signals\nFullCalendar | Guards | JWT Interceptor"]
+        UI["Standalone Components + Signals<br/>FullCalendar | Guards | JWT Interceptor"]
     end
 
     subgraph API["Back-end (Java 21 + Spring Boot 3.4)"]
-        SEC["Spring Security 6 + JWT\nRateLimitFilter | RBAC"]
+        SEC["Spring Security 6 + JWT<br/>RateLimitFilter | RBAC"]
         CTRL["REST Controllers (/api/v1)"]
-        SVC["Services + Auditoria\n@Scheduled Notificações"]
+        SVC["Services + Auditoria<br/>@Scheduled Notificações"]
         SEC --> CTRL --> SVC
     end
 
     subgraph Infra["Infraestrutura (Docker Compose)"]
-        DB[("PostgreSQL 16\nFlyway Migrations")]
-        S3[("MinIO / AWS S3\nPresigned URLs")]
+        DB[("PostgreSQL 16<br/>Flyway Migrations")]
+        S3[("MinIO / AWS S3<br/>Presigned URLs")]
     end
 
     UI <-->|"HTTPS / JSON + Bearer JWT"| SEC
     SVC <-->|"Spring Data JPA / EntityGraph"| DB
     SVC <-->|"AWS SDK S3 v2"| S3
-
 ```
 
 ### Tecnologias Utilizadas
